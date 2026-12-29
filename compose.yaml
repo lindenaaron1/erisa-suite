@@ -1,0 +1,50 @@
+# ERISA Suite with its database. Start: docker compose up -d --build   Open: http://127.0.0.1:4610
+# Only this computer can reach it. The records are in the volume "database", the key file and downloads in "data".
+name: erisa-suite
+
+services:
+  erisa-suite:
+    container_name: erisa-suite
+    image: erisa-suite
+    build: .
+    init: true
+    restart: unless-stopped
+    depends_on:
+      database:
+        condition: service_healthy
+    environment:
+      HOST: 0.0.0.0
+      PORT: "4610"
+      DATABASE_URL: postgres://erisa:${DATABASE_PASSWORD:-erisa-suite}@database:5432/erisa
+      DATA_FOLDER: /data
+      # only when it is set in .env; without it the program works in UTC
+      TZ:
+    ports:
+      - "127.0.0.1:4610:4610"
+    volumes:
+      - data:/data
+    stop_grace_period: 40s
+
+  database:
+    image: postgres:16
+    restart: unless-stopped
+    shm_size: 512mb
+    environment:
+      POSTGRES_USER: erisa
+      POSTGRES_DB: erisa
+      # Nothing outside these two containers can reach the database. Set DATABASE_PASSWORD before the first start for one of your own.
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:-erisa-suite}
+      POSTGRES_INITDB_ARGS: --encoding=UTF8 --locale=C
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U erisa -d erisa"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    # Enough to write everything down before it ends.
+    stop_grace_period: 60s
+
+volumes:
+  data:
+  database:

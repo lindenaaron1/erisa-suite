@@ -1,0 +1,175 @@
+/* The frame and the few layouts of this program. Colours, sizes and shapes come from ui/styles/tokens.css. */
+html, body { margin: 0; height: 100%; }
+.es { --es-score-third: #fde3c8; }
+.sf-portal { --es-score-third: #fde3c8; }
+
+/* The area's own reset names every tag, so these rules have to be more exact than it. */
+.sf-area.sf-area {
+  .es-frame.sf-frame { grid-template-rows: var(--sf-header-height) minmax(0, 1fr); }
+  .es-frame > .es-rail { grid-column: 1; grid-row: 1 / -1; min-height: 0; }
+  .es-rail:focus { outline: 0; }
+  .es-rail .sf-rail { height: 100%; }
+  .es-frame .sf-rail-item { padding: 4px 2px; gap: 2px; }
+  .es-frame .sf-rail ul { padding-bottom: 8px; }
+  .es-frame .sf-rail { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.4) transparent; }
+  .es-logo { display: flex; align-items: center; gap: 8px; color: var(--sf-title); font-size: 16px; font-weight: 600; text-decoration: none; white-space: nowrap; border-radius: 4px; }
+  .es-logo:hover, .es-logo:focus { color: var(--sf-title); text-decoration: none; }
+  .es-logo:focus-visible { outline: 2px solid var(--sf-input-focus); outline-offset: 3px; }
+  .es-logo img { width: 34px; height: 27px; }
+
+  .es-page { display: flex; flex-direction: column; gap: var(--sf-gutter); max-width: 1680px; margin: 0 auto; }
+  .es-page > .sf-list-header, .es-page > .sf-highlights > .slds-page-header { padding: 0 4px 4px; }
+  .es-page > .sf-highlights { overflow: visible; }
+  .es-page > .sf-highlights .sf-record-name { white-space: normal; overflow-wrap: anywhere; line-height: 1.3; }
+  .es-page > .sf-highlights .sf-highlights-field { padding: 0 48px 0 0; }
+  .es-page > .sf-highlights .sf-highlights-fields { padding: 12px 4px; flex-wrap: wrap; gap: 8px 0; overflow: visible; }
+  .es-cols { display: grid; grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr); gap: var(--sf-gutter); align-items: start; }
+  .es-halves { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sf-gutter); align-items: start; }
+  .es-stack { display: flex; flex-direction: column; gap: var(--sf-gutter); min-width: 0; }
+  @media (max-width: 1180px) { .es-cols, .es-halves { grid-template-columns: minmax(0, 1fr); } }
+
+  .es-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sf-gutter); }
+  .es-tile { display: flex; flex-direction: column; gap: 2px; padding: 12px 16px; border-radius: var(--sf-card-radius); background: var(--sf-card); color: var(--sf-value); }
+  .es-tile b { color: var(--sf-title); font-size: 28px; font-weight: 400; line-height: 1.25; }
+  .es-tile span { color: var(--sf-weak); }
+  .es-tile_fail b { color: var(--sf-red-40); }
+  .es-tile_pass b { color: var(--sf-green-50); }
+
+  .es-weak { color: var(--sf-weak); }
+  .es-small { font-size: 12px; }
+  .es-gap-top { margin-top: 8px; }
+  .es-lead { margin: 0 0 12px; max-width: 90ch; }
+  .es-nowrap { white-space: nowrap; }
+  .es-list { margin: 0; padding-left: 18px; list-style: disc; }
+  .es-list li + li { margin-top: 2px; }
+  .es-plain { margin: 0; padding: 0; list-style: none; }
+  .es-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .es-row_end { justify-content: flex-end; }
+  .es-row_between { justify-content: space-between; }
+  .es-row .slds-button + .slds-button { margin-left: 0; }
+  .es-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+  .es-actions .slds-button + .slds-button { margin-left: 0; }
+  .es-wait { position: relative; min-height: 160px; }
+  .es-notice:empty { display: none; }
+  .es-fault { overflow-wrap: anywhere; }
+
+  .es-terms { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px 24px; margin: 0; padding: 12px 16px; border-radius: var(--sf-card-radius); background: var(--sf-card); }
+  .es-terms dt { color: var(--sf-title); font-size: 12px; font-weight: 700; }
+  .es-terms dd { margin: 0; color: var(--sf-weak); font-size: 12px; }
+
+  .es-fund { display: flex; flex-direction: column; min-width: 0; line-height: 1.35; }
+  .es-fund, .es-fund a { white-space: normal; overflow-wrap: anywhere; }
+  .es-fund .es-weak { font-size: 12px; }
+  .es-score { display: inline-flex; align-items: center; justify-content: center; min-width: 34px; height: 22px; padding: 0 6px; border-radius: 6px; font-weight: 700; font-size: 13px; line-height: 1; }
+  .es-score_large { min-width: 64px; height: 48px; border-radius: 10px; font-size: 26px; font-weight: 600; }
+  .es-score_none { background: var(--sf-neutral-95); color: var(--sf-weak); }
+
+  .es-facts { display: grid; grid-template-columns: minmax(120px, max-content) minmax(0, 1fr); gap: 6px 16px; margin: 0; }
+  .es-facts dt { color: var(--sf-weak); }
+  .es-facts dd { margin: 0; overflow-wrap: anywhere; }
+
+  .es-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px 16px; align-items: start; }
+  .es-fields .es-wide { grid-column: 1 / -1; }
+  .es-fields .es-two { grid-column: span 2; }
+  .es-fields .slds-form-element { margin: 0; }
+  .es-form { display: flex; flex-direction: column; gap: 16px; }
+
+  /* Steps of the first load */
+  .es-steps { margin: 0; padding: 0; list-style: none; }
+  .es-step { display: grid; grid-template-columns: 24px minmax(180px, 1.3fr) minmax(140px, 1fr) minmax(150px, max-content) 72px; gap: 4px 12px; align-items: center; padding: 8px 0; border-top: 1px solid var(--sf-line); }
+  .es-step:first-child { border-top: 0; }
+  .es-step-note { grid-column: 2 / -1; color: var(--sf-weak); font-size: 12px; }
+  .es-step_failed .es-step-note { color: var(--sf-red-40); }
+  .es-step-time { text-align: right; }
+  .es-dot { width: 10px; height: 10px; margin-left: 5px; border-radius: 50%; border: 2px solid var(--sf-neutral-70); }
+  .es-dot_running { border-color: var(--sf-brand); background: var(--sf-brand); }
+  .es-works { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+  .es-works li { display: flex; gap: 8px; align-items: center; }
+
+  /* First start */
+  .es-setup { min-height: 100vh; background: var(--sf-page); }
+  .es-setup-head { display: flex; align-items: center; height: var(--sf-header-height); padding: 0 16px; background: var(--sf-header); }
+  .es-setup main { display: flex; flex-direction: column; gap: var(--sf-gutter); width: min(760px, 100% - 32px); margin: 0 auto; padding: 24px 0 48px; }
+  .es-setup main:focus { outline: 0; }
+  .es-setup h1 { color: var(--sf-title); font-size: 28px; font-weight: 400; line-height: 1.25; }
+  .es-step-no { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; margin-right: 8px; border-radius: 50%; background: var(--sf-blue-90); color: var(--sf-title); font-size: 13px; font-weight: 700; }
+
+  /* Side by side */
+  .es-compare { overflow-x: auto; }
+  .es-compare table { width: 100%; border-collapse: collapse; table-layout: fixed; background: transparent; }
+  .es-compare th, .es-compare td { padding: 6px 12px; border-top: 1px solid var(--sf-line); text-align: left; vertical-align: top; font-weight: 400; white-space: normal; overflow-wrap: anywhere; }
+  .es-compare thead th { border-top: 0; }
+  .es-legend { padding: 0 12px 8px; }
+  .es-compare tbody th[scope='row'] { width: 200px; color: var(--sf-weak); }
+  .es-compare .es-compare-part th { padding-top: 16px; color: var(--sf-title); font-size: 15px; font-weight: 600; }
+  .es-best { color: var(--sf-green-50); font-weight: 700; }
+
+  .es-details { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  /* Its own content must not make it wider, because the table measures it. */
+  .es-table { contain: inline-size; }
+  .es-left-out { margin: 0; padding: 8px 16px; }
+  .es-note { padding: 8px 12px; border-left: 3px solid var(--sf-blue-80); background: var(--sf-neutral-95); border-radius: 0 8px 8px 0; }
+  .es-alert { display: grid; gap: 2px; padding: 8px 0; border-top: 1px solid var(--sf-line); }
+  .es-alert > .es-row { flex-wrap: nowrap; align-items: flex-start; }
+  .es-alert .slds-icon_container { flex: none; margin-top: 2px; }
+  .es-alert:first-child { border-top: 0; padding-top: 0; }
+  .es-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .es-key { display: flex; gap: 8px; align-items: flex-end; }
+  .es-key > .slds-form-element { flex: 1; margin: 0; }
+  .es-part { margin: 0 0 4px; color: var(--sf-title); font-size: 15px; font-weight: 600; }
+  .es-pad { padding: 0 16px 12px; }
+  .es-more { padding-top: 12px; border-top: 1px solid var(--sf-line); }
+  .es-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 0 16px 12px; }
+  .es-tools.es-row_end { justify-content: flex-end; padding: 12px 16px 0; }
+  .es-saved { display: inline-flex; align-items: center; gap: 2px; }
+  .es-table-card { padding-top: 4px; }
+  .es-left.slds-button { text-align: left; white-space: normal; line-height: 1.4; }
+
+  /* A narrow window: the strip lies under the header, and everything stands one below the other. */
+  @media (max-width: 700px) {
+    .es-frame.sf-frame { grid-template-columns: minmax(0, 1fr); grid-template-rows: var(--sf-header-height) auto minmax(0, 1fr); }
+    .es-frame > .es-rail { grid-column: 1; grid-row: 2; }
+    .es-frame > .sf-global-header { grid-column: 1; grid-row: 1; padding: 0 12px; gap: 8px; }
+    .es-frame > .sf-frame-main { grid-column: 1; grid-row: 3; padding: 12px; }
+    /* The names under the icons stay, because there is room for them here. */
+    .es-rail .sf-rail-label { position: static; width: auto; height: auto; clip-path: none; white-space: normal; }
+    .es-rail .sf-rail { position: relative; width: 100%; height: auto; padding: 0; overflow: auto hidden;
+      /* a light edge where more of the strip is out of sight; it goes when the strip stands at that end */
+      background: linear-gradient(to right, var(--sf-rail) 40%, transparent) left / 48px 100% no-repeat local, linear-gradient(to left, var(--sf-rail) 40%, transparent) right / 48px 100% no-repeat local,
+        linear-gradient(to right, rgba(255, 255, 255, 0.5), transparent) left / 18px 100% no-repeat scroll, linear-gradient(to left, rgba(255, 255, 255, 0.5), transparent) right / 18px 100% no-repeat scroll, var(--sf-rail); }
+    .es-rail .sf-rail ul { display: flex; padding-bottom: 0; }
+    .es-rail .sf-rail li { flex: 0 0 72px; }
+    .es-frame .sf-header-logo, .es-frame .sf-header-actions { flex: none; }
+    .es-frame .sf-header-search { flex: 1; min-width: 0; }
+    .es-frame .es-logo { gap: 0; font-size: 0; }
+    .es-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .es-fields { grid-template-columns: minmax(0, 1fr); }
+    .es-fields .es-two { grid-column: auto; }
+    .es-facts { grid-template-columns: minmax(90px, 2fr) minmax(0, 3fr); }
+    .es-step { grid-template-columns: 24px minmax(0, 1fr) auto; }
+    .es-step > :nth-child(n + 3):not(.es-step-time) { grid-column: 2 / -1; }
+    .es-step > .es-step-time { grid-column: 3; grid-row: 1; }
+    .es-key { flex-wrap: wrap; }
+    .es-key > .slds-form-element { flex: 1 1 100%; }
+    .es-page > .sf-highlights .slds-page-header__row, .es-page > .sf-list-header > .slds-page-header__row { flex-wrap: wrap; gap: 8px; }
+    .es-page > .sf-highlights .slds-page-header__col-actions, .es-page > .sf-list-header .slds-page-header__col-actions { width: 100%; }
+    .es-page > .sf-highlights .sf-highlights-field { padding-right: 24px; }
+    .es-actions { justify-content: flex-start; }
+    .slds-card__header > header { flex-wrap: wrap; gap: 8px; }
+    .slds-card__header > header > .slds-no-flex { flex: 0 1 auto; max-width: 100%; }
+    .slds-tabs_default__nav { flex-wrap: wrap; }
+    .slds-card__header .slds-media__body { flex: 1 1 150px; }
+    .slds-card__header-title, .slds-card__header-title .slds-truncate { white-space: normal; overflow: visible; }
+    .es-page > .sf-home-header { flex-wrap: wrap; gap: 8px; }
+    .es-page > .sf-home-header .sf-home-header-name { flex: 1 1 100%; }
+    .es-page > .sf-home-header h1 { white-space: normal; }
+    .sf-modal-box > .slds-modal__footer, .sf-modal-box > .slds-modal__footer > * { flex-wrap: wrap; gap: 8px; }
+    .sf-modal-box > .slds-modal__footer .slds-button { margin-left: 0; white-space: nowrap; }
+    .es-compare table { width: max-content; min-width: 100%; }
+    .es-compare th, .es-compare td { width: 150px; }
+    .es-compare thead th:first-child, .es-compare tbody th[scope='row'] { width: 110px; }
+  }
+
+  /* Room for the letters that hang below the line. */
+  .sf-list-title, .slds-card__header-title { line-height: 1.45; }
+}

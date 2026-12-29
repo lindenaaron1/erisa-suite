@@ -1,0 +1,61 @@
+import type { FundFacts } from '../../src/engine/classify.js';
+import { facts, mix } from './sector-table.js';
+
+export { facts, mix };
+export interface AltRow { id: string; f: Partial<FundFacts>; off: string; want: string }
+
+const bonds = mix({ equityPct: 0, bondPct: 96, cashPct: 4 });
+const tbills = mix({ equityPct: 8, bondPct: 85, cashPct: 7 });
+
+export const ALT_TABLE: AltRow[] = [
+  { id: 'UltraPro QQQ', f: { name: 'ProShares UltraPro QQQ', isIndex: true }, off: 'ALTERNATIVES', want: 'ALT_LEVERAGED_EQUITY' },
+  { id: 'UltraPro Short QQQ (first match reads UltraPro)', f: { name: 'ProShares UltraPro Short QQQ', isIndex: true }, off: 'ALTERNATIVES', want: 'ALT_INVERSE_EQUITY' },
+  { id: 'Bear 3X', f: { name: 'Direxion Daily S&P 500 Bear 3X Shares', isIndex: true, mix: tbills }, off: 'ALTERNATIVES', want: 'ALT_INVERSE_EQUITY' },
+  { id: 'Bull 3X with Treasury-bill collateral', f: { name: 'Direxion Daily S&P 500 Bull 3X Shares', isIndex: true, mix: tbills }, off: 'ALTERNATIVES', want: 'ALT_LEVERAGED_EQUITY' },
+  { id: 'UltraShort Treasury', f: { name: 'ProShares UltraShort 20+ Year Treasury', isIndex: true, mix: tbills }, off: 'ALTERNATIVES', want: 'ALT_INVERSE_BOND' },
+  { id: 'Treasury Bull 3X', f: { name: 'Direxion Daily 20+ Year Treasury Bull 3X Shares', isIndex: true, mix: tbills }, off: 'ALTERNATIVES', want: 'ALT_LEVERAGED_BOND' },
+  { id: 'Ultra crude oil', f: { name: 'ProShares Ultra Bloomberg Crude Oil', isIndex: true, mix: mix({ equityPct: 0, cashPct: 100 }) }, off: 'ALTERNATIVES', want: 'ALT_LEVERAGED_COMMODITY' },
+  { id: 'UltraShort gold', f: { name: 'ProShares UltraShort Gold', isIndex: true, mix: mix({ equityPct: 0, cashPct: 100 }) }, off: 'ALTERNATIVES', want: 'ALT_INVERSE_COMMODITY' },
+  { id: '2x bitcoin', f: { name: 'Acme 2x Bitcoin Strategy ETF', isIndex: true, mix: mix({ equityPct: 0, cashPct: 100 }) }, off: 'ALTERNATIVES', want: 'ALT_LEVERAGED_OTHER' },
+  { id: 'Ultra VIX Short-Term (leveraged)', f: { name: 'ProShares Ultra VIX Short-Term Futures ETF', isIndex: true, mix: mix({ equityPct: 0, cashPct: 100 }) }, off: 'ALTERNATIVES', want: 'ALT_LEVERAGED_OTHER' },
+  { id: 'UltraShort euro', f: { name: 'ProShares UltraShort Euro', isIndex: true, mix: mix({ equityPct: 0, cashPct: 100 }) }, off: 'ALTERNATIVES', want: 'ALT_LEVERAGED_OTHER' },
+  { id: 'Leveraged alone (a weak mark)', f: { name: 'Acme Leveraged Company Stock Fund' }, off: 'ALTERNATIVES', want: 'ALTERNATIVES' },
+  { id: 'inverse by holdings', f: { name: 'Acme Market Fund', mix: mix({ equityPct: 0, bondPct: 10, cashPct: 90 }), equityDerivCount: 2, shortDerivCount: 2 }, off: 'ALTERNATIVES', want: 'ALT_INVERSE_EQUITY' },
+  { id: 'options against cash (two groups)', f: { name: 'Acme Equity Strategy Fund', mix: mix({ equityPct: 0, bondPct: 10, cashPct: 90 }), equityDerivCount: 5 }, off: 'ALTERNATIVES', want: 'ALTERNATIVES' },
+  { id: 'sector 1.5X', f: { name: 'Acme Semiconductor 1.5X ETF', isIndex: true }, off: 'SECTOR', want: 'ALT_LEVERAGED_EQUITY' },
+  { id: 'sector UltraSector ProFund', f: { name: 'Acme Technology UltraSector ProFund', isIndex: true }, off: 'SECTOR', want: 'ALT_LEVERAGED_EQUITY' },
+  { id: 'sector precious metals UltraSector (stays a stock fund)', f: { name: 'Acme Precious Metals UltraSector ProFund', isIndex: true }, off: 'SECTOR', want: 'ALT_LEVERAGED_EQUITY' },
+  { id: 'sector with a weak mark (bear alone)', f: { name: 'Acme Energy Bear Fund' }, off: 'SECTOR', want: 'SECTOR' },
+  { id: '2X with a Treasury-bill additional index', f: { name: 'Acme 2X Long Shares', isIndex: true, narrowIndex: 'ICE BofA US 3-Month Treasury Bill Index' }, off: 'ALTERNATIVES', want: 'ALT_LEVERAGED_EQUITY' },
+  { id: '2X with a short Treasury additional index', f: { name: 'Acme 2X Long Shares', isIndex: true, narrowIndex: 'Bloomberg Short Treasury Index' }, off: 'ALTERNATIVES', want: 'ALT_LEVERAGED_EQUITY' },
+  { id: '2X with a Treasury-bill tracked index', f: { name: 'Acme 2X Long Shares', isIndex: true, indexTracked: 'ICE BofA US 3-Month Treasury Bill Index' }, off: 'ALTERNATIVES', want: 'ALT_LEVERAGED_EQUITY' },
+  { id: 'inverse by holdings, volatility words', f: { name: 'Acme Managed Volatility Fund', mix: mix({ equityPct: 0, bondPct: 10, cashPct: 90 }), equityDerivCount: 2, shortDerivCount: 2 }, off: 'ALTERNATIVES', want: 'ALT_INVERSE_EQUITY' },
+  { id: 'inverse by holdings, government words', f: { name: 'Acme Government Income Fund', mix: mix({ equityPct: 0, bondPct: 10, cashPct: 90 }), equityDerivCount: 2, shortDerivCount: 2 }, off: 'ALTERNATIVES', want: 'ALT_INVERSE_EQUITY' },
+  { id: 'Buffer10', f: { name: 'AllianzIM U.S. Large Cap Buffer10 Jan ETF', isIndex: true }, off: 'ALTERNATIVES', want: 'ALT_DEFINED_OUTCOME' },
+  { id: 'buffer', f: { name: 'Innovator U.S. Equity Buffer ETF - January', isIndex: true }, off: 'ALTERNATIVES', want: 'ALT_DEFINED_OUTCOME' },
+  { id: 'FT Vest buffer', f: { name: 'FT Vest U.S. Equity Moderate Buffer ETF', isIndex: true }, off: 'ALTERNATIVES', want: 'ALT_DEFINED_OUTCOME' },
+  { id: 'family word alone', f: { name: 'FT Vest Laddered Target Income ETF' }, off: 'ALTERNATIVES', want: 'ALTERNATIVES' },
+  { id: 'covered call', f: { name: 'Acme Nasdaq 100 Covered Call ETF', isIndex: true }, off: 'ALTERNATIVES', want: 'ALT_DERIVATIVE_INCOME' },
+  { id: 'premium income', f: { name: 'Acme Equity Premium Income ETF' }, off: 'ALTERNATIVES', want: 'ALT_DERIVATIVE_INCOME' },
+  { id: 'hedged equity', f: { name: 'Acme Hedged Equity Fund' }, off: 'ALTERNATIVES', want: 'ALT_EQUITY_HEDGED' },
+  { id: 'tail risk', f: { name: 'Acme Tail Risk Fund' }, off: 'ALTERNATIVES', want: 'ALT_EQUITY_HEDGED' },
+  { id: 'long/short equity', f: { name: 'Acme Long/Short Equity Fund' }, off: 'ALTERNATIVES', want: 'ALT_LONG_SHORT' },
+  { id: 'long/short credit (a bond word)', f: { name: 'Acme Long/Short Credit Fund', mix: bonds }, off: 'ALTERNATIVES', want: 'ALTERNATIVES' },
+  { id: 'market neutral', f: { name: 'Acme Market Neutral Fund' }, off: 'ALTERNATIVES', want: 'ALT_MARKET_NEUTRAL' },
+  { id: 'global macro', f: { name: 'Acme Global Macro Fund' }, off: 'ALTERNATIVES', want: 'ALT_MACRO' },
+  { id: 'event-driven', f: { name: 'Acme Event-Driven Fund' }, off: 'ALTERNATIVES', want: 'ALT_EVENT_DRIVEN' },
+  { id: 'merger arbitrage', f: { name: 'Acme Merger Arbitrage Fund' }, off: 'ALTERNATIVES', want: 'ALT_EVENT_DRIVEN' },
+  { id: 'convertible arbitrage', f: { name: 'Acme Convertible Arbitrage Fund' }, off: 'ALTERNATIVES', want: 'ALT_RELATIVE_VALUE' },
+  { id: 'arbitrage alone', f: { name: 'Acme Arbitrage Fund' }, off: 'ALTERNATIVES', want: 'ALTERNATIVES' },
+  { id: 'multi-strategy', f: { name: 'Acme Multi-Strategy Alternative Fund' }, off: 'ALTERNATIVES', want: 'ALT_MULTISTRATEGY' },
+  { id: 'managed futures', f: { name: 'Acme Managed Futures Strategy Fund', mix: mix({ equityPct: 0, cashPct: 100 }) }, off: 'ALTERNATIVES', want: 'ALT_SYSTEMATIC_TREND' },
+  { id: 'absolute return', f: { name: 'Acme Absolute Return Fund' }, off: 'ALTERNATIVES', want: 'ALTERNATIVES' },
+  { id: 'broad index buy-write', f: { name: 'Acme Index ETF', isIndex: true, indexTracked: 'Proprietary Composite', broadIndex: 'CBOE S&P 500 BuyWrite Index' }, off: 'ALTERNATIVES', want: 'ALT_DERIVATIVE_INCOME' },
+  { id: 'index fund additional index put-write', f: { name: 'Acme Fund', isIndex: true, narrowIndex: 'Cboe S&P 500 PutWrite Index' }, off: 'ALTERNATIVES', want: 'ALTERNATIVES' },
+  { id: 'not: low volatility', f: { name: 'Acme Low Volatility Index Fund', isIndex: true, indexTracked: 'S&P 500 Low Volatility Index' }, off: 'US_LARGE_BLEND', want: 'US_LARGE_BLEND' },
+  { id: 'not: leveraged loan', f: { name: 'Acme Senior Leveraged Loan Fund', mix: bonds, highYieldPct: 80 }, off: 'BOND_HIGH_YIELD', want: 'BOND_HIGH_YIELD' },
+  { id: 'not: growth fund', f: { name: 'Acme Growth Fund', styleScore: 0.3 }, off: 'US_LARGE_GROWTH', want: 'US_LARGE_GROWTH' },
+  { id: 'not: gold trust', f: { name: 'Acme Gold Trust', mix: mix({ equityPct: 0, cashPct: 5, otherPct: 95 }) }, off: 'COMMODITIES', want: 'COMMODITIES' },
+  { id: 'not: sector fund', f: { name: 'Acme Health Care Fund' }, off: 'SECTOR_HEALTH', want: 'SECTOR_HEALTH' },
+  { id: 'not: ultra-short bond', f: { name: 'Acme Ultra-Short Income Fund', mix: bonds, avgYearsToMaturity: 0.8, durationYears: 0.4 }, off: 'BOND_SHORT', want: 'BOND_SHORT' },
+];

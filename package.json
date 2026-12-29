@@ -1,0 +1,60 @@
+{
+  "name": "erisa-suite",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Screen and monitor the funds of your own 401(k) or 403(b) plan. Runs on your own computer.",
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node dist/server/server.mjs",
+    "build": "npm run build:server && npm run build:web",
+    "build:server": "node scripts/build-server.mjs",
+    "build:web": "vite build --config web/vite.config.ts",
+    "typecheck": "npm run typecheck:server && npm run web:typecheck",
+    "typecheck:server": "tsc -p tsconfig.json",
+    "web:typecheck": "tsc --noEmit -p web/tsconfig.json",
+    "test": "npm run test:server && npm run test:web",
+    "test:server": "vitest run",
+    "test:web": "vitest run --config web/vitest.config.ts",
+    "test:ui": "playwright test --config web/playwright.config.ts",
+    "test:browser": "playwright test --config e2e/playwright.config.ts",
+    "check": "npm run typecheck && npm test && npm run build",
+    "web:dev": "vite --config web/vite.config.ts",
+    "made-up-server": "node e2e/made-up-server.mjs",
+    "notices": "node scripts/notices.mjs"
+  },
+  "dependencies": {
+    "@fastify/static": "10.1.12",
+    "csv-parse": "7.0.3",
+    "dompurify": "3.5.2",
+    "exceljs": "4.4.0",
+    "fast-xml-parser": "5.12.1",
+    "fastify": "5.12.9",
+    "pg": "8.23.1",
+    "puppeteer-core": "25.19.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-router-dom": "7.18.7",
+    "yauzl": "3.4.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@types/node": "26.6.12",
+    "@types/pg": "8.23.1",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@types/yauzl": "3.4.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "esbuild": "0.28.2",
+    "postcss": "8.5.35",
+    "typescript": "7.0.2",
+    "vite": "8.4.4",
+    "vitest": "5.1.2"
+  },
+  "overrides": {
+    "unzipper": "0.12.5",
+    "uuid": "11.1.1"
+  }
+}

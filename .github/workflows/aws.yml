@@ -1,0 +1,152 @@
+# The script of AWS-GUIDE.md on a fresh Ubuntu of GitHub: Docker and the swap memory are taken away first, so that the script
+# brings them itself. It runs when the scripts change or what the image is built with, and once a week for all the rest.
+name: AWS script
+
+on:
+  push:
+    paths: [aws/**, compose.yaml, Dockerfile, .dockerignore, package.json, package-lock.json, scripts/**, db/migrations/**, web/vite.config.ts, web/build/**, .github/workflows/aws.yml]
+  schedule:
+    - cron: '23 9 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  server:
+    name: Launch, start again, update
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      NAME: erisa-suite
+      PORT: '4610'
+      MIGRATIONS: db/migrations
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: The scripts may be run (a Mac refuses to start connect.command without that mark)
+        run: |
+          set -euo pipefail
+          for file in aws/connect.command aws/launch.sh aws/update.sh; do
+            [ "$(git ls-files -s "$file" | cut -c1-6)" = 100755 ] || { echo "::error::$file is not marked as executable in git."; exit 1; }
+          done
+      - name: Take Docker and the swap memory away, and put this state of the program where the script can get it
+        run: |
+          set -euo pipefail
+          sudo systemctl stop docker.socket docker containerd || true
+          mapfile -t packages < <(dpkg-query -W -f '${Package}\n' 'docker*' 'containerd*' 'moby*' 2> /dev/null || true)
+          sudo apt-get purge -y "${packages[@]}"
+          sudo rm -rf /var/lib/docker /var/lib/containerd /etc/docker /usr/local/lib/docker /usr/libexec/docker "$HOME/.docker"
+          hash -r
+          if command -v docker; then echo "::error::Docker is still there."; exit 1; fi
+          sudo swapoff --all
+          sudo rm -f /swapfile
+          sudo sed -i '/swap/d' /etc/fstab
+          git init --quiet --bare --initial-branch main "$RUNNER_TEMP/program.git"
+          git push --quiet "$RUNNER_TEMP/program.git" HEAD:refs/heads/main
+          sudo git config --system --add safe.directory '*'
+      - name: The launch script, started as Lightsail starts it
+        run: sudo env -u HOME REPO_URL="file://$RUNNER_TEMP/program.git" TIME_ZONE=America/Denver sh "$PWD/aws/launch.sh"
+      - name: It answers, and only inside the server
+        run: |
+          set -euo pipefail
+          curl -fsS "http://127.0.0.1:$PORT/api/health"; echo
+          curl -fsS "http://127.0.0.1:$PORT/" | grep -i '<!doctype html>'
+          sudo docker compose -f "/opt/$NAME/compose.yaml" ps
+          open=$(sudo ss -Hltn "sport = :$PORT" | awk '{ print $4 }')
+          echo "$open"
+          [ "$open" = "127.0.0.1:$PORT" ]
+          swapon --show
+          [ "$(swapon --show=NAME,SIZE --noheadings | tr -s ' ')" = '/swapfile 2G' ]
+          grep -q '^/swapfile ' /etc/fstab
+          grep -qx 'TZ=America/Denver' "/opt/$NAME/.env"
+          # The restart at night goes by the server's own clock.
+          [ "$(readlink /etc/localtime)" = /usr/share/zoneinfo/America/Denver ]
+          [ "$(cat /etc/timezone)" = America/Denver ]
+      - name: A second start mends the swap memory that a first one left half made, and changes nothing else
+        run: |
+          set -euo pipefail
+          sudo swapoff /swapfile
+          sudo sed -i '/^\/swapfile /d' /etc/fstab
+          sudo truncate --size 1M /swapfile
+          before=$(sudo docker inspect --format '{{ .Id }} {{ .State.StartedAt }}' "$NAME")
+          sudo REPO_URL="file://$RUNNER_TEMP/program.git" sh "/opt/$NAME/aws/launch.sh"
+          [ "$(sudo docker inspect --format '{{ .Id }} {{ .State.StartedAt }}' "$NAME")" = "$before" ]
+          [ "$(swapon --show=NAME,SIZE --noheadings | tr -s ' ')" = '/swapfile 2G' ]
+          [ "$(grep -c '^/swapfile ' /etc/fstab)" = 1 ]
+      - name: It comes back by itself after Docker was started anew, as after a restart of the server
+        run: |
+          set -euo pipefail
+          before=$(sudo docker inspect --format '{{ .State.StartedAt }}' "$NAME")
+          sudo systemctl restart docker
+          for _ in $(seq 1 60); do curl -fs "http://127.0.0.1:$PORT/api/health" > /dev/null && break; sleep 5; done
+          curl -fsS "http://127.0.0.1:$PORT/api/health"; echo
+          [ "$(sudo docker inspect --format '{{ .State.StartedAt }}' "$NAME")" != "$before" ]
+          [ "$(sudo ss -Hltn "sport = :$PORT" | awk '{ print $4 }')" = "127.0.0.1:$PORT" ]
+      - name: An update brings the newer version with its change of the database, and keeps the data
+        run: |
+          set -euo pipefail
+          sql() { sudo docker compose -f "/opt/$NAME/compose.yaml" exec -T database sh -c 'psql -v ON_ERROR_STOP=1 -At -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "$0"' "$1"; }
+          sql "CREATE TABLE of_before (word text); INSERT INTO of_before VALUES ('still there')"
+          echo "CREATE TABLE of_the_update (word text);" > "$MIGRATIONS/9998_newer.sql"
+          git add "$MIGRATIONS"
+          git -c user.name=test -c user.email=test@example.com commit --quiet -m "A newer version"
+          git push --quiet "$RUNNER_TEMP/program.git" HEAD:refs/heads/main
+          sudo sh "/opt/$NAME/aws/update.sh"
+          [ "$(sudo git -C "/opt/$NAME" rev-parse HEAD)" = "$(git rev-parse HEAD)" ]
+          [ "$(sql 'SELECT word FROM of_before')" = "still there" ]
+          [ "$(sql 'SELECT count(*) FROM of_the_update')" = 0 ]
+          [ "$(sql "SELECT count(*) FROM pg_database WHERE datname ~ '_(before|failed)$'")" = 0 ]
+          curl -fsS "http://127.0.0.1:$PORT/api/health"
+          df -h /; free -m
+      - name: A second update right after it says that there is nothing newer, and all runs on
+        run: |
+          set -euo pipefail
+          before=$(sudo git -C "/opt/$NAME" rev-parse HEAD)
+          said=$(sudo sh "/opt/$NAME/aws/update.sh"); echo "$said"
+          grep -qF 'This is the newest version already, and it runs.' <<< "$said"
+          [ "$(sudo git -C "/opt/$NAME" rev-parse HEAD)" = "$before" ]
+          curl -fsS "http://127.0.0.1:$PORT/api/health"
+      - name: A version that damages the data and doesn't start gives way to the one before
+        run: |
+          set -euo pipefail
+          sql() { sudo docker compose -f "/opt/$NAME/compose.yaml" exec -T database sh -c 'psql -v ON_ERROR_STOP=1 -At -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "$0"' "$1"; }
+          good=$(git rev-parse HEAD)
+          echo "UPDATE of_before SET word = 'damaged';" > "$MIGRATIONS/9999_1_bad.sql"
+          echo "SELECT 1 / 0;" > "$MIGRATIONS/9999_2_bad.sql"
+          git add "$MIGRATIONS"
+          git -c user.name=test -c user.email=test@example.com commit --quiet -m "A bad version"
+          git push --quiet "$RUNNER_TEMP/program.git" HEAD:refs/heads/main
+          if sudo sh "/opt/$NAME/aws/update.sh"; then echo "::error::The bad version was taken."; exit 1; fi
+          sudo grep -q 9999_2_bad "/var/log/$NAME-update.log"
+          [ "$(sudo git -C "/opt/$NAME" rev-parse HEAD)" = "$good" ]
+          [ "$(sql 'SELECT word FROM of_before')" = "still there" ]
+          [ "$(sql "SELECT count(*) FROM pg_database WHERE datname ~ '_(before|failed)$'")" = 0 ]
+          curl -fsS "http://127.0.0.1:$PORT/api/health"
+      - name: An update cut off as by a power cut is ended by the next run, and the data stays
+        run: |
+          set -euo pipefail
+          sql() { sudo docker compose -f "/opt/$NAME/compose.yaml" exec -T database sh -c 'psql -v ON_ERROR_STOP=1 -At -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "$0"' "$1"; }
+          git rm --quiet "$MIGRATIONS/9999_1_bad.sql" "$MIGRATIONS/9999_2_bad.sql"
+          git -c user.name=test -c user.email=test@example.com commit --quiet -m "A good version again"
+          git push --quiet "$RUNNER_TEMP/program.git" HEAD:refs/heads/main
+          new=$(git rev-parse HEAD)
+          marks() { sudo git -C "/opt/$NAME" for-each-ref refs/update; }
+          (sudo sh "/opt/$NAME/aws/update.sh" > "$RUNNER_TEMP/cut.txt" 2>&1 || true) &
+          for _ in $(seq 1 6000); do if [ -n "$(marks)" ]; then break; fi; sleep 0.1; done
+          [ -n "$(marks)" ]
+          sudo pkill -KILL -f "/opt/$NAME/aws/[u]pdate.sh"
+          sudo docker stop "$NAME"
+          cat "$RUNNER_TEMP/cut.txt"
+          sql "UPDATE of_before SET word = 'work after the cut'"
+          for _ in 1 2; do if sudo sh "/opt/$NAME/aws/update.sh"; then break; fi; done
+          [ "$(sudo git -C "/opt/$NAME" rev-parse HEAD)" = "$new" ]
+          [ -z "$(marks)" ]
+          [ "$(sql 'SELECT word FROM of_before')" = "work after the cut" ]
+          [ "$(sql "SELECT count(*) FROM pg_database WHERE datname ~ '_(before|failed)$'")" = 0 ]
+          curl -fsS "http://127.0.0.1:$PORT/api/health"
+      - name: The logs, when something went wrong
+        if: failure()
+        run: sudo docker compose -f "/opt/$NAME/compose.yaml" logs --tail 200

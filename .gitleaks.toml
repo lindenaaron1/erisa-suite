@@ -1,0 +1,9 @@
+# Settings of the secret scan (gitleaks). All its usual rules count.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "SHA-256 sums of icon files. Icons with names such as key or token look like secrets to the scan."
+condition = "AND"
+paths = ['''^web/src/ui/vendor/icons/sha256\.json$''']
+regexes = ['''^[0-9a-f]{64}$''']
