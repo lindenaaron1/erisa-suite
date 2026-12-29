@@ -134,10 +134,12 @@ jobs:
           git push --quiet "$RUNNER_TEMP/program.git" HEAD:refs/heads/main
           new=$(git rev-parse HEAD)
           marks() { sudo git -C "/opt/$NAME" for-each-ref refs/update; }
-          (sudo sh "/opt/$NAME/aws/update.sh" > "$RUNNER_TEMP/cut.txt" 2>&1 || true) &
+          (sudo setsid sh "/opt/$NAME/aws/update.sh" > "$RUNNER_TEMP/cut.txt" 2>&1 || true) &
           for _ in $(seq 1 6000); do if [ -n "$(marks)" ]; then break; fi; sleep 0.1; done
           [ -n "$(marks)" ]
-          sudo pkill -KILL -f "/opt/$NAME/aws/[u]pdate.sh"
+          # A power cut leaves nothing running, so everything the update started ends too, not only its script.
+          session=$(ps -eo sid=,args= | awk '/aws\/[u]pdate[.]sh/ && !/sudo/ { print $1; exit }')
+          sudo pkill -KILL -s "$session"
           sudo docker stop "$NAME"
           cat "$RUNNER_TEMP/cut.txt"
           sql "UPDATE of_before SET word = 'work after the cut'"
