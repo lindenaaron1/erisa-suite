@@ -320,7 +320,12 @@ test('a data folder named at the start is used whatever signs its name has, and 
   // The folder is there, but nothing may be written in it.
   const locked = dataFolder()
   execFileSync('icacls', [locked, '/deny', '*S-1-1-0:(OI)(CI)(WD,AD)'])
-  try { await refuses(locked, usual); expect(readdirSync(locked)).toEqual([]) } finally { execFileSync('icacls', [locked, '/remove:d', '*S-1-1-0']) }
+  // Not one file. (Started from an administrator's command line that hands on its privileges, Chromium can still make empty folders for its caches.)
+  const there = () => readdirSync(locked, { recursive: true, withFileTypes: true })
+  try {
+    await refuses(locked, usual)
+    expect(there().filter((entry) => !entry.isDirectory() || !/^(\w*Cache|\w*CacheRuns|[A-Z\d]{32})$/.test(entry.name)).map((entry) => entry.name)).toEqual([])
+  } finally { execFileSync('icacls', [locked, '/remove:d', '*S-1-1-0']) }
 })
 
 /** The program says that it can't open this folder, and starts nothing. */
