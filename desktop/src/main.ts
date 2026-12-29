@@ -1,5 +1,5 @@
 import { app, BrowserWindow, dialog, Menu, nativeImage, Notification, powerMonitor, powerSaveBlocker, screen, session, shell, Tray, type MenuItemConstructorOptions, type MessageBoxOptions, type MessageBoxSyncOptions } from 'electron'
-import { appendFileSync, createWriteStream, existsSync, mkdirSync, openAsBlob, readFileSync, rmSync, statfsSync, statSync, writeFileSync } from 'node:fs'
+import { copyFileSync, appendFileSync, createWriteStream, existsSync, mkdirSync, openAsBlob, readFileSync, rmSync, statfsSync, statSync, writeFileSync } from 'node:fs'
 import { randomBytes } from 'node:crypto'
 import path from 'node:path'
 import { Readable } from 'node:stream'
@@ -33,10 +33,14 @@ if (localDataFolder && !nothingOpen) app.setPath('userData', localDataFolder)
 // replaced by the usual one of the system. The program would open there with an empty database, so it says so and ends instead.
 const usualFolder = path.join(app.getPath('appData'), app.getName())
 const folderRefused = ownDataFolder && ((sameName(app.getPath('userData'), usualFolder) && !sameName(path.resolve(givenDataFolder), usualFolder)) || (!quitting && !canWrite(app.getPath('userData'))))
-/** Tried with a small file: the rights of a folder can't be read in a way that is always true. */
+/**
+ * Tried with a small file: the rights of a folder can't be read in a way that is always true. And with a copy of it, because Node.js writes
+ * a file past the rights of a folder when an administrator's command line has handed on the privilege for that. Chromium and the database can't.
+ */
 function canWrite(folder: string): boolean {
   const trial = path.join(folder, `can-write-${process.pid}`)
-  try { mkdirSync(folder, { recursive: true }); writeFileSync(trial, ''); rmSync(trial, { force: true }); return true } catch { return false }
+  try { mkdirSync(folder, { recursive: true }); writeFileSync(trial, ''); copyFileSync(trial, `${trial}-2`); return true } catch { return false }
+  finally { for (const file of [trial, `${trial}-2`]) try { rmSync(file, { force: true }) } catch { /* nothing could be written, or it can't be taken away again */ } }
 }
 
 app.setAppUserModelId(`io.github.lindenaaron1.${product.name}`)
